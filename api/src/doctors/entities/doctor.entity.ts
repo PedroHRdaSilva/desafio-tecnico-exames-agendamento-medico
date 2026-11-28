@@ -32,6 +32,9 @@ export class Doctor {
   @Prop({ type: [ShiftSchema], default: [] })
   shifts: Shift[];
 
+  @Prop({ type: Date, default: null, select: false })
+  lockedUntil: Date | null;
+
   createdAt: Date;
   updatedAt: Date;
 }

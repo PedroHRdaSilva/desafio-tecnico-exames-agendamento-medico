@@ -9,6 +9,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { ExamsModule } from './exams/exams.module.js';
 import { DoctorsModule } from './doctors/doctors.module.js';
 import { AvailabilityModule } from './availability/availability.module.js';
+import { AppointmentModule } from './appointments/appointment.module.js';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { AvailabilityModule } from './availability/availability.module.js';
     ExamsModule,
     DoctorsModule,
     AvailabilityModule,
+    AppointmentModule,
   ],
   controllers: [AppController],
   providers: [AppService],
