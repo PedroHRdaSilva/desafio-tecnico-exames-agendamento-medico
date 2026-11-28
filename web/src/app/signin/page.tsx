@@ -44,7 +44,7 @@ export default function SigninPage() {
       });
 
       toast.success("Login realizado com sucesso!");
-      router.push("/dashboard");
+      router.push("/agendamentos");
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         toast.error("Credenciais inválidas. Verifique seu e-mail e senha.");
@@ -62,7 +62,7 @@ export default function SigninPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-amber-200">
+    <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
       <Card className="w-full max-w-sm h-auto">
         <CardHeader>
           <CardTitle>Bem-vindo</CardTitle>

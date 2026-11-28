@@ -12,7 +12,7 @@ import { SignupForm } from "@/app/signup/signup-form";
 
 export default function SignupPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-amber-200 p-4">
+    <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">Crie sua conta</CardTitle>

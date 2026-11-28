@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 
 import { SESSION_COOKIE } from "@/lib/session";
 
-const protectedRoutes = ["/dashboard"];
+const protectedRoutes = ["/agendamentos"];
 const authRoutes = ["/signin", "/signup"];
 
 function matches(pathname: string, routes: string[]) {
@@ -20,17 +20,15 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL("/signin", request.url));
   }
 
-  // ?session=expired: o cookie existe mas a API recusou o token.
-  // Sem essa exceção, /signin → /dashboard → /signin viraria um loop.
   const sessionExpired = request.nextUrl.searchParams.has("session");
 
   if (matches(pathname, authRoutes) && hasSession && !sessionExpired) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
+    return NextResponse.redirect(new URL("/agendamentos", request.url));
   }
 
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/signin", "/signup"],
+  matcher: ["/agendamentos/:path*", "/signin", "/signup"],
 };
