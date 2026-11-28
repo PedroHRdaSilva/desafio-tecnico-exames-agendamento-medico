@@ -1,10 +1,10 @@
 "use client";
 
 import { Clock, Search } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useDebounce } from "@/hooks/use-debounce";
 import { ApiError } from "@/lib/api";
@@ -20,7 +20,6 @@ export default function ExamsPage() {
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 400);
   const [examsResult, setExamsResult] = useState<ExamsResult | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let ignore = false;
@@ -47,20 +46,11 @@ export default function ExamsPage() {
     return () => {
       ignore = true;
     };
-  }, [debouncedSearch, reloadKey]);
+  }, [debouncedSearch]);
 
   const loadingExams =
     search !== debouncedSearch || examsResult?.search !== debouncedSearch;
   const exams = examsResult?.status === "success" ? examsResult.exams : [];
-  const examsError =
-    !loadingExams && examsResult?.status === "error"
-      ? examsResult.message
-      : null;
-
-  function retryExams() {
-    setExamsResult(null);
-    setReloadKey((key) => key + 1);
-  }
 
   return (
     <div className="flex flex-col gap-8">
@@ -84,14 +74,7 @@ export default function ExamsPage() {
           />
         </div>
 
-        {examsError ? (
-          <div className="flex flex-col items-center gap-3 py-10 text-center">
-            <p className="text-sm text-destructive">{examsError}</p>
-            <Button variant="outline" onClick={retryExams}>
-              Tentar novamente
-            </Button>
-          </div>
-        ) : loadingExams && exams.length === 0 ? (
+        {loadingExams && exams.length === 0 ? (
           <ul
             className="grid gap-2 sm:grid-cols-2"
             aria-label="Carregando exames"
@@ -116,15 +99,17 @@ export default function ExamsPage() {
             )}
           >
             {exams.map((item) => (
-              <li
-                key={item._id}
-                className="flex items-center gap-3 rounded-lg border bg-background p-3 text-sm"
-              >
-                <span className="flex-1 font-medium">{item.name}</span>
-                <Badge variant="outline">
-                  <Clock />
-                  {item.durationMinutes} min
-                </Badge>
+              <li key={item._id}>
+                <Link
+                  href={`/agendamentos/${item._id}`}
+                  className="flex items-center gap-3 rounded-lg border bg-background p-3 text-sm transition-colors hover:bg-muted"
+                >
+                  <span className="flex-1 font-medium">{item.name}</span>
+                  <Badge variant="outline">
+                    <Clock />
+                    {item.durationMinutes} min
+                  </Badge>
+                </Link>
               </li>
             ))}
           </ul>
