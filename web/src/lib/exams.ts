@@ -12,3 +12,7 @@ export function getExams(search?: string) {
   const query = params.size ? `?${params}` : "";
   return api<Exam[]>(`/exams${query}`);
 }
+
+export function getExam(id: number) {
+  return api<Exam>(`/exams/${id}`);
+}
