@@ -7,6 +7,7 @@ import { UsersModule } from './users/users.module.js';
 import { MailModule } from './email/mail.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { ExamsModule } from './exams/exams.module.js';
+import { DoctorsModule } from './doctors/doctors.module.js';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { ExamsModule } from './exams/exams.module.js';
     AuthModule,
     MailModule,
     ExamsModule,
+    DoctorsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
