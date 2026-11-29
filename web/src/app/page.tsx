@@ -1,7 +1,7 @@
+import { redirect } from "next/navigation";
+
+// A home não tem conteúdo: manda direto para o login.
+// Se já estiver logado, o proxy leva do /signin para /agendamentos.
 export default function Home() {
-  return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-4 p-8">
-      <h1 className="text-3xl font-semibold">Agendamento de Exames</h1>
-    </main>
-  );
+  redirect("/signin");
 }
