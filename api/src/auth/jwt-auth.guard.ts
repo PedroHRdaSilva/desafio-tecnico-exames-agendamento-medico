@@ -52,7 +52,6 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Token inválido ou expirado');
     }
 
-    // Só aceita token de sessão: o token de reset de senha tem type 'reset'
     if (typeof payload === 'string' || payload.type !== 'access') {
       throw new UnauthorizedException('Token inválido ou expirado');
     }
