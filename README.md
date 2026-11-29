@@ -2,12 +2,12 @@
 
 Sistema para agendar exames médicos. O paciente cria uma conta, escolhe um exame, um médico e um horário livre.
 
-| Parte | Tecnologia | Pasta |
-| --- | --- | --- |
-| API | NestJS + Mongoose | `api/` |
-| Front | Next.js | `web/` |
-| Banco | MongoDB (Docker) | `docker-compose.yml` |
-| Dados | Catálogo de exames e agenda dos médicos | `dados/` |
+| Parte | Tecnologia                              | Pasta                |
+| ----- | --------------------------------------- | -------------------- |
+| API   | NestJS + Mongoose                       | `api/`               |
+| Front | Next.js                                 | `web/`               |
+| Banco | MongoDB (Docker)                        | `docker-compose.yml` |
+| Dados | Catálogo de exames e agenda dos médicos | `dados/`             |
 
 ## Pré-requisitos
 
@@ -54,6 +54,21 @@ npm run dev
 
 Acesse `http://localhost:3000`.
 
+O front espera a API em `http://localhost:3333` (variável `NEXT_PUBLIC_API_URL` do `web/.env`). A API libera o front no CORS pela variável `CORS_ORIGIN` do `api/.env`.
+
+## Exemplos de requisições
+
+Os exemplos `curl` de todas as rotas do fluxo principal estão em [`docs/exemplos-curl.md`](docs/exemplos-curl.md). Também dá para testar tudo pelo Swagger em `http://localhost:3333/docs`.
+
+## Como rodar os testes
+
+```bash
+cd api
+npm test          # testes unitários
+npm run test:cov  # testes com relatório de cobertura
+npm run test:e2e  # testes end-to-end (precisa do MongoDB rodando)
+```
+
 ## Carga de dados
 
 Não é preciso rodar nenhum comando. **Toda vez que a API sobe**, ela grava no banco:
@@ -61,19 +76,71 @@ Não é preciso rodar nenhum comando. **Toda vez que a API sobe**, ela grava no 
 - **Exames:** lidos de `dados/exames.csv`. O arquivo é validado (cabeçalho, colunas, id repetido, nome vazio, duração inválida). Se tiver erro, a API não sobe e mostra a linha com problema.
 - **Médicos:** lidos de `api/src/doctors/seed/doctors.data.ts` (a mesma agenda descrita em `dados/medicos.md`).
 
-A carga usa *upsert*: rodar várias vezes não duplica nada, só atualiza. Para mudar um exame ou um médico, edite o arquivo e reinicie a API.
+A carga usa _upsert_: rodar várias vezes não duplica nada, só atualiza. Para mudar um exame ou um médico, edite o arquivo e reinicie a API.
 
 ## E-mail (redefinição de senha)
 
 Se as variáveis `SMTP_*` do `.env` ficarem vazias, a API usa uma conta de teste do [Ethereal](https://ethereal.email). Ao pedir a redefinição de senha, o terminal da API mostra um link para ver o e-mail enviado.
 
+## Decisões de arquitetura
+
+### Organização do repositório
+
+Monorepo com duas pastas: `api/` (back-end) e `web/` (front-end). Cada uma tem o seu `package.json` e roda sozinha. Ficar no mesmo repositório deixa o histórico do Git contar a evolução das duas pontas juntas.
+
+### Back-end: NestJS + MongoDB
+
+- **NestJS**, a stack preferida do desafio. Cada assunto é um módulo: `exams`, `doctors`, `availability`, `appointments`, `users`, `auth` e `email`.
+- **MongoDB com Mongoose.** Os médicos têm uma lista de turnos dentro do próprio documento, o que encaixa bem num banco de documentos. Ele roda no Docker para não precisar instalar nada além do Docker.
+- **Validação na entrada** com `class-validator` nos DTOs. Dados inválidos voltam `400` com a mensagem do campo, e o `ValidationPipe` descarta campos que não estão no DTO.
+- **A conta dos horários fica numa função pura** (`api/src/availability/generate-slots.ts`). Ela recebe os turnos, a duração do exame, os horários ocupados e o "agora", tudo em minutos desde a meia-noite, e devolve os inícios livres. Não depende de banco nem de fuso, o que facilita testar.
+- **O agendamento reaproveita a disponibilidade.** Ao criar um agendamento, a API calcula de novo os horários livres e só aceita se o `startAt` enviado for um deles. Assim, as regras de turno, passado e sobreposição ficam num lugar só.
+
+### Concorrência: sem agendamento duplicado
+
+Dois pedidos ao mesmo tempo para o mesmo médico podem ler a agenda vazia e gravar os dois. Para evitar isso, cada médico tem um **cadeado** no banco (campo `lockedUntil`):
+
+1. Antes de agendar, a API tenta pegar o cadeado com um `findOneAndUpdate` atômico. Só um pedido consegue.
+2. Com o cadeado na mão, confere se o horário está livre e grava.
+3. No fim, devolve o cadeado, mesmo se der erro.
+
+Se outro pedido estiver com o cadeado, a API responde `409` ("A agenda deste médico está ocupada, tente novamente"). O cadeado vence sozinho em 5 segundos, para a agenda não ficar travada se a API cair no meio do agendamento.
+
+O cadeado é por médico, e não por horário, porque exames de durações diferentes podem se sobrepor sem começar no mesmo minuto.
+
+### Front-end: Next.js + React + TypeScript
+
+- **Next.js (App Router)**, por já trazer rotas, layouts e o `proxy` que protege as páginas logadas sem configuração extra.
+- **react-hook-form + zod** nos formulários, com mensagens de erro em cada campo.
+- **Tailwind + componentes em `src/components/ui`** (no estilo shadcn/ui) para a interface, e **sonner** para os avisos de sucesso e erro.
+
+### Autenticação
+
+O desafio não pede login, mas foi incluído cadastro, login e recuperação de senha. A API devolve um JWT num cookie `httpOnly` (vale 6 horas). As rotas da API também aceitam o token no header `Authorization: Bearer`.
+
+## Premissas
+
+- **Fuso:** todos os horários são de Brasília (`America/Sao_Paulo`). Turnos, "agora" e datas são calculados nesse fuso, mesmo se a API rodar em outro.
+- **Formato de data:** a consulta de disponibilidade recebe a data como `YYYY-MM-DD`. O agendamento recebe o `startAt` em ISO 8601 **com fuso** (ex.: `2026-12-02T08:40:00-03:00`). Sem o fuso a API recusa, para não haver dúvida sobre qual horário é.
+- **Término:** não é enviado. A API calcula `endAt = startAt + duração do exame` e guarda os dois.
+- **Passado:** data que já passou devolve a lista de horários vazia, e não um erro. Hoje, só aparecem horários que ainda não começaram.
+- **Médicos:** todos atendem qualquer exame. As agendas de `dados/medicos.md` foram passadas para `api/src/doctors/seed/doctors.data.ts`, com os mesmos ids (1 a 5).
+- **Paciente:** agendar exige login, mas o nome do paciente é um campo próprio (vem preenchido com o nome do usuário). Assim dá para agendar para outra pessoa, como um filho.
+- **Busca de exames:** ignora acentos, maiúsculas e hífen, e as palavras podem vir em qualquer ordem. "ressonancia cranio" encontra "Ressonância Magnética de Crânio".
+
+## O que ficou de fora (próximos passos)
+
+- Listar e cancelar os agendamentos do usuário logado.
+- Escolher médico a partir do exame (hoje todos fazem todos).
+- Bloqueios na agenda do médico, como férias e feriados.
+
 ## Comandos úteis
 
-| Comando | Onde | O que faz |
-| --- | --- | --- |
-| `docker compose up -d` | raiz | Sobe o MongoDB |
-| `docker compose down` | raiz | Para o MongoDB (os dados continuam) |
-| `docker compose down -v` | raiz | Para o MongoDB e **apaga** os dados |
-| `npm run start:dev` | `api/` | API em modo desenvolvimento |
-| `npm test` | `api/` | Testes da API |
-| `npm run dev` | `web/` | Front em modo desenvolvimento |
+| Comando                  | Onde   | O que faz                           |
+| ------------------------ | ------ | ----------------------------------- |
+| `docker compose up -d`   | raiz   | Sobe o MongoDB                      |
+| `docker compose down`    | raiz   | Para o MongoDB (os dados continuam) |
+| `docker compose down -v` | raiz   | Para o MongoDB e **apaga** os dados |
+| `npm run start:dev`      | `api/` | API em modo desenvolvimento         |
+| `npm test`               | `api/` | Testes da API                       |
+| `npm run dev`            | `web/` | Front em modo desenvolvimento       |
