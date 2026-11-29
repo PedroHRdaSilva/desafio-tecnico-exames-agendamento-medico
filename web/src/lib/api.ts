@@ -12,6 +12,12 @@ export class ApiError extends Error {
   }
 }
 
+// Mensagem para mostrar na tela: a da API, ou um texto padrão
+// quando o erro não veio da API (ex.: sem internet)
+export function errorMessage(error: unknown, fallback: string) {
+  return error instanceof ApiError ? error.message : fallback;
+}
+
 async function extractErrorMessage(res: Response): Promise<string> {
   const body = await res.text().catch(() => "");
 
@@ -33,8 +39,6 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     headers: { "Content-Type": "application/json", ...init?.headers },
   });
 
-  // Token expirou com o usuário já na página: manda para o login.
-  // No /auth/login o 401 é senha errada, então o signin trata sozinho.
   if (
     res.status === 401 &&
     path !== "/auth/login" &&
