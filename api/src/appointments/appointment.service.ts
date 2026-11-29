@@ -1,13 +1,15 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { addMinutes } from 'date-fns';
-import { Model, Types } from 'mongoose';
+import { Model, mongo, Types } from 'mongoose';
 
 import { AvailabilityService } from '../availability/availability.service.js';
 import { formatInClinic } from '../common/clinic-time.js';
-import { DoctorsService } from '../doctors/doctors.service.js';
 import { CreateAppointmentDto } from './dto/create-appointment.dto.js';
 import { Appointment } from './entities/appointment.entity.js';
+import { occupiedBlocks } from './occupied-blocks.js';
+
+const DUPLICATE_KEY = 11000;
 
 @Injectable()
 export class AppointmentService {
@@ -16,34 +18,30 @@ export class AppointmentService {
     private readonly appointmentModel: Model<Appointment>,
 
     private readonly availabilityService: AvailabilityService,
-
-    private readonly doctorsService: DoctorsService,
   ) {}
 
   async create(dto: CreateAppointmentDto, patientId: string) {
     const startAt = new Date(dto.startAt);
 
-    const lock = await this.doctorsService.lock(dto.doctorId);
+    const date = formatInClinic(startAt, 'yyyy-MM-dd');
+    const availability = await this.availabilityService.getAvailability(
+      dto.doctorId,
+      date,
+      dto.examId,
+    );
+
+    const isFree = availability.slots.some(
+      (slot) => new Date(slot.startAt).getTime() === startAt.getTime(),
+    );
+
+    if (!isFree) {
+      throw new ConflictException('Horário indisponível para agendamento');
+    }
+
+    const { durationMinutes } = availability;
+    const endAt = addMinutes(startAt, durationMinutes);
 
     try {
-      // Dia do agendamento no calendário da clínica. Ex.: "2026-12-02"
-      const date = formatInClinic(startAt, 'yyyy-MM-dd');
-      const availability = await this.availabilityService.getAvailability(
-        dto.doctorId,
-        date,
-        dto.examId,
-      );
-
-      const isFree = availability.slots.some(
-        (slot) => new Date(slot.startAt).getTime() === startAt.getTime(),
-      );
-
-      if (!isFree) {
-        throw new ConflictException('Horário indisponível para agendamento');
-      }
-
-      const { durationMinutes } = availability;
-
       return await this.appointmentModel.create({
         patientId: new Types.ObjectId(patientId),
         patientName: dto.patientName,
@@ -51,10 +49,17 @@ export class AppointmentService {
         doctorId: dto.doctorId,
         durationMinutes,
         startAt,
-        endAt: addMinutes(startAt, durationMinutes),
+        endAt,
+        blocks: occupiedBlocks(startAt, endAt),
       });
-    } finally {
-      await this.doctorsService.unlock(dto.doctorId, lock);
+    } catch (error) {
+      if (
+        error instanceof mongo.MongoServerError &&
+        error.code === DUPLICATE_KEY
+      ) {
+        throw new ConflictException('Horário indisponível para agendamento');
+      }
+      throw error;
     }
   }
 }

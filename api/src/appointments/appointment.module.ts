@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 
 import { AvailabilityModule } from '../availability/availability.module.js';
-import { DoctorsModule } from '../doctors/doctors.module.js';
 import { AppointmentController } from './appointment.controller.js';
 import { AppointmentService } from './appointment.service.js';
 import {
@@ -13,7 +12,6 @@ import {
 @Module({
   imports: [
     AvailabilityModule,
-    DoctorsModule,
     MongooseModule.forFeature([
       { name: Appointment.name, schema: AppointmentSchema },
     ]),

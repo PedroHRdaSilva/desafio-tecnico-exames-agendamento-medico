@@ -29,7 +29,8 @@ export class AppointmentController {
   @ApiUnauthorizedResponse({ description: 'Token ausente ou inválido' })
   @ApiNotFoundResponse({ description: 'Médico ou exame não encontrado' })
   @ApiConflictResponse({
-    description: 'Horário indisponível ou agenda ocupada no momento',
+    description:
+      'Horário indisponível: fora do turno, no passado ou sobrepondo outro agendamento',
   })
   create(@Body() dto: CreateAppointmentDto, @Req() req: AuthenticatedRequest) {
     return this.appointmentService.create(dto, req.user._id);
