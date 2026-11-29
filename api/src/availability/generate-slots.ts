@@ -24,7 +24,7 @@ export function generateSlots({
 
   const slots: number[] = [];
 
-  for (const shift of shifts) {
+  shifts.forEach((shift) => {
     for (
       let start = shift.start;
       start + durationMinutes <= shift.end;
@@ -40,7 +40,7 @@ export function generateSlots({
         slots.push(start);
       }
     }
-  }
+  });
 
   return slots;
 }
