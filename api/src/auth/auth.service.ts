@@ -59,7 +59,6 @@ export class AuthService {
       deletedAt: null,
     });
 
-    // Responde igual exista ou não o e-mail, para não revelar quem tem conta
     if (!user) {
       return true;
     }

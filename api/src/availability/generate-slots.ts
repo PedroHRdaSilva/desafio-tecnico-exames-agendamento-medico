@@ -1,40 +1,43 @@
-// Um intervalo de tempo dentro de um dia, em minutos desde a meia-noite.
-// Ex.: 08:00–12:00 → { start: 480, end: 720 }
-export type Interval = {
-  start: number;
-  end: number;
-};
+import { addMinutes, areIntervalsOverlapping, isAfter } from 'date-fns';
+
+// Um intervalo entre dois instantes.
+// Ex.: turno de 02/12 das 08:00 às 12:00 em Brasília
+// → { start: 2026-12-02T11:00:00Z, end: 2026-12-02T15:00:00Z }
+export type Interval = { start: Date; end: Date };
 
 type GenerateSlotsInput = {
-  shifts: Interval[];
-  durationMinutes: number;
-  busy: Interval[];
-  nowMinutes?: number;
+  shifts: Interval[]; // turnos do médico no dia
+  durationMinutes: number; // duração do exame
+  busy: Interval[]; // agendamentos já marcados
+  now: Date; // horários que já começaram não são oferecidos
 };
 
 export function generateSlots({
   shifts,
   durationMinutes,
   busy,
-  nowMinutes,
-}: GenerateSlotsInput): number[] {
+  now,
+}: GenerateSlotsInput): Date[] {
   if (durationMinutes <= 0) {
     throw new Error('A duração do exame precisa ser maior que zero');
   }
 
-  const slots: number[] = [];
+  const slots: Date[] = [];
 
   shifts.forEach((shift) => {
+    // Começa no início do turno e anda de duração em duração,
+    // enquanto o exame couber inteiro até o fim do turno
     for (
       let start = shift.start;
-      start + durationMinutes <= shift.end;
-      start += durationMinutes
+      !isAfter(addMinutes(start, durationMinutes), shift.end);
+      start = addMinutes(start, durationMinutes)
     ) {
-      const end = start + durationMinutes;
+      const slot: Interval = { start, end: addMinutes(start, durationMinutes) };
 
-      const isPast = nowMinutes !== undefined && start <= nowMinutes;
+      const isPast = !isAfter(start, now);
 
-      const isBusy = busy.some((item) => start < item.end && item.start < end);
+      // Encostar não é sobrepor: 09:20–10:00 não colide com 10:00–10:40
+      const isBusy = busy.some((item) => areIntervalsOverlapping(slot, item));
 
       if (!isPast && !isBusy) {
         slots.push(start);

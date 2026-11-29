@@ -1,9 +1,10 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import { addMinutes } from 'date-fns';
 import { Model, Types } from 'mongoose';
 
 import { AvailabilityService } from '../availability/availability.service.js';
-import { toClinicParts } from '../common/clinic-time.js';
+import { formatInClinic } from '../common/clinic-time.js';
 import { DoctorsService } from '../doctors/doctors.service.js';
 import { CreateAppointmentDto } from './dto/create-appointment.dto.js';
 import { Appointment } from './entities/appointment.entity.js';
@@ -25,7 +26,8 @@ export class AppointmentService {
     const lock = await this.doctorsService.lock(dto.doctorId);
 
     try {
-      const { date } = toClinicParts(startAt);
+      // Dia do agendamento no calendário da clínica. Ex.: "2026-12-02"
+      const date = formatInClinic(startAt, 'yyyy-MM-dd');
       const availability = await this.availabilityService.getAvailability(
         dto.doctorId,
         date,
@@ -49,7 +51,7 @@ export class AppointmentService {
         doctorId: dto.doctorId,
         durationMinutes,
         startAt,
-        endAt: new Date(startAt.getTime() + durationMinutes * 60 * 1000),
+        endAt: addMinutes(startAt, durationMinutes),
       });
     } finally {
       await this.doctorsService.unlock(dto.doctorId, lock);
