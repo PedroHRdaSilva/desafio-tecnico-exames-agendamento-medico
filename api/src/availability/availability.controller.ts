@@ -1,10 +1,20 @@
-import { Controller, Get, Param, ParseIntPipe, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiBearerAuth,
   ApiNotFoundResponse,
   ApiOperation,
   ApiTags,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { AvailabilityService } from './availability.service.js';
 import { QueryAvailabilityDto } from './dto/query-availability.dto.js';
 
@@ -14,12 +24,15 @@ export class AvailabilityController {
   constructor(private readonly availabilityService: AvailabilityService) {}
 
   @Get(':id/availability')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
   @ApiOperation({
     summary: 'Horários livres de um médico em uma data, para um exame',
     description:
       'Horários no horário de Brasília (UTC-3). Lista vazia quando o médico não atende no dia, a data já passou ou não há horário livre.',
   })
   @ApiBadRequestResponse({ description: 'Id, data ou examId inválidos' })
+  @ApiUnauthorizedResponse({ description: 'Token ausente ou inválido' })
   @ApiNotFoundResponse({ description: 'Médico ou exame não encontrado' })
   getAvailability(
     @Param('id', ParseIntPipe) id: number,
