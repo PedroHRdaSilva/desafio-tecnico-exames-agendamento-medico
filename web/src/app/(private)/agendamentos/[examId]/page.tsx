@@ -7,7 +7,6 @@ import { useEffect, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError } from "@/lib/api";
 import { getAvailability, getDoctors } from "@/lib/doctors";
@@ -15,6 +14,9 @@ import { getExam } from "@/lib/exams";
 import type { Availability } from "@/types/availability";
 import type { Doctor } from "@/types/doctor";
 import type { Exam } from "@/types/exam";
+
+import { BookingForm } from "./booking-form";
+import { DatePicker } from "./date-picker";
 
 const WEEKDAYS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
@@ -24,8 +26,13 @@ function todayInBrasilia() {
   }).format(new Date());
 }
 
+// Dias da semana em que o médico atende (0 = domingo)
 function workDays(doctor: Doctor) {
-  const days = new Set(doctor.shifts.map((shift) => shift.weekday));
+  return new Set(doctor.shifts.map((shift) => shift.weekday));
+}
+
+// Ex.: "seg, qua, sex"
+function workDaysLabel(days: Set<number>) {
   return WEEKDAYS.filter((_, index) => days.has(index)).join(", ");
 }
 
@@ -50,6 +57,8 @@ export default function AvailabilityPage() {
   const [date, setDate] = useState(todayInBrasilia);
   const [slotsResult, setSlotsResult] = useState<SlotsResult | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
+  // Muda depois de agendar, para buscar a agenda de novo
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let ignore = false;
@@ -72,12 +81,12 @@ export default function AvailabilityPage() {
     };
   }, [examId]);
 
-  const slotsKey = doctorId && date ? `${doctorId}-${date}` : null;
+  const slotsKey = doctorId && date ? `${doctorId}-${date}-${reloadKey}` : null;
 
   useEffect(() => {
     if (!doctorId || !date) return;
     let ignore = false;
-    const key = `${doctorId}-${date}`;
+    const key = `${doctorId}-${date}-${reloadKey}`;
 
     getAvailability(doctorId, date, examId)
       .then((availability) => {
@@ -96,7 +105,7 @@ export default function AvailabilityPage() {
     return () => {
       ignore = true;
     };
-  }, [doctorId, date, examId]);
+  }, [doctorId, date, examId, reloadKey]);
 
   function changeDoctor(value: string) {
     setDoctorId(value ? Number(value) : null);
@@ -106,6 +115,11 @@ export default function AvailabilityPage() {
   function changeDate(value: string) {
     setDate(value);
     setSelectedSlot(null);
+  }
+
+  function reloadSlots() {
+    setSelectedSlot(null);
+    setReloadKey((key) => key + 1);
   }
 
   if (!pageData) {
@@ -128,9 +142,11 @@ export default function AvailabilityPage() {
 
   const { exam, doctors } = pageData;
   const doctor = doctors.find((item) => item._id === doctorId);
+  const doctorDays = doctor ? workDays(doctor) : undefined;
   const loadingSlots = slotsKey !== null && slotsResult?.key !== slotsKey;
   const slots =
     slotsResult?.status === "success" ? slotsResult.availability.slots : [];
+  const slot = slots.find((item) => item.startAt === selectedSlot);
 
   return (
     <div className="flex flex-col gap-8">
@@ -171,22 +187,21 @@ export default function AvailabilityPage() {
                 </option>
               ))}
             </select>
-            {doctor && (
+            {doctorDays && (
               <p className="text-xs text-muted-foreground">
-                Atende: {workDays(doctor)}
+                Atende: {workDaysLabel(doctorDays)}
               </p>
             )}
           </div>
 
           <div className="flex flex-col gap-2">
             <Label htmlFor="date">Data</Label>
-            <Input
+            <DatePicker
               id="date"
-              type="date"
               value={date}
               min={todayInBrasilia()}
-              onChange={(e) => changeDate(e.target.value)}
-              className="h-10"
+              workDays={doctorDays}
+              onChange={changeDate}
             />
           </div>
         </div>
@@ -230,6 +245,15 @@ export default function AvailabilityPage() {
                 </li>
               ))}
             </ul>
+
+            {slot && doctorId && (
+              <BookingForm
+                examId={examId}
+                doctorId={doctorId}
+                slot={slot}
+                onFinish={reloadSlots}
+              />
+            )}
           </div>
         )}
       </section>

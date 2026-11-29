@@ -53,7 +53,9 @@ export default function ExamsPage() {
   const exams = examsResult?.status === "success" ? examsResult.exams : [];
 
   return (
-    <div className="flex flex-col gap-8">
+    // Altura máxima = tela - header (4rem) - padding do main (4rem).
+    // Assim a lista rola dentro do card, e não a página toda.
+    <div className="flex max-h-[calc(100dvh-8rem)] flex-col gap-8">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Exames</h1>
         <p className="text-muted-foreground">
@@ -61,7 +63,7 @@ export default function ExamsPage() {
         </p>
       </div>
 
-      <section className="flex flex-col gap-4 rounded-xl bg-card p-5 ring-1 ring-foreground/10 sm:p-6">
+      <section className="flex min-h-0 flex-col gap-4 rounded-xl bg-card p-5 ring-1 ring-foreground/10 sm:p-6">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -94,7 +96,7 @@ export default function ExamsPage() {
           <ul
             aria-busy={loadingExams}
             className={cn(
-              "grid gap-2 transition-opacity sm:grid-cols-2",
+              "grid min-h-0 gap-2 overflow-y-auto pr-1 transition-opacity sm:grid-cols-2",
               loadingExams && "opacity-60",
             )}
           >
