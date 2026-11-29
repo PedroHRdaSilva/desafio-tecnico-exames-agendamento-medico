@@ -98,15 +98,17 @@ Monorepo com duas pastas: `api/` (back-end) e `web/` (front-end). Cada uma tem o
 
 ### Concorrência: sem agendamento duplicado
 
-Dois pedidos ao mesmo tempo para o mesmo médico podem ler a agenda vazia e gravar os dois. Para evitar isso, cada médico tem um **cadeado** no banco (campo `lockedUntil`):
+Dois pedidos ao mesmo tempo para horários que se cruzam podem ler a agenda livre e tentar gravar os dois. Quem impede isso é o **banco**, com um índice único:
 
-1. Antes de agendar, a API tenta pegar o cadeado com um `findOneAndUpdate` atômico. Só um pedido consegue.
-2. Com o cadeado na mão, confere se o horário está livre e grava.
-3. No fim, devolve o cadeado, mesmo se der erro.
+1. Cada agendamento guarda os **blocos de 10 minutos** que ocupa (campo `blocks`). Ex.: 08:00–08:40 → `[08:00, 08:10, 08:20, 08:30]`.
+2. O índice único `{ doctorId, blocks }` proíbe que dois agendamentos do mesmo médico tenham um bloco em comum.
+3. Se dois pedidos que se cruzam chegam juntos, o MongoDB grava o primeiro e recusa o segundo (erro `11000`), que vira `409` "Horário indisponível para agendamento".
 
-Se outro pedido estiver com o cadeado, a API responde `409` ("A agenda deste médico está ocupada, tente novamente"). O cadeado vence sozinho em 5 segundos, para a agenda não ficar travada se a API cair no meio do agendamento.
+Pedidos que **não** se cruzam passam ao mesmo tempo, mesmo sendo do mesmo médico: 08:00 e 09:00 gravam os dois.
 
-O cadeado é por médico, e não por horário, porque exames de durações diferentes podem se sobrepor sem começar no mesmo minuto.
+Por que blocos, e não um índice único no `startAt`: exames de durações diferentes se sobrepõem sem começar no mesmo minuto. Um de 40 min às 08:00 colide com um de 20 min às 08:20, e os dois dividem os blocos 08:20 e 08:30.
+
+Por que 10 minutos: é o maior bloco que divide todas as durações do catálogo (20, 30 e 40). Um exame de 25 min exigiria blocos de 5.
 
 ### Front-end: Next.js + React + TypeScript
 
@@ -117,6 +119,8 @@ O cadeado é por médico, e não por horário, porque exames de durações difer
 ### Autenticação
 
 O desafio não pede login, mas foi incluído cadastro, login e recuperação de senha. A API devolve um JWT num cookie `httpOnly` (vale 6 horas). As rotas da API também aceitam o token no header `Authorization: Bearer`.
+
+Todas as rotas exigem login (`@UseGuards(JwtAuthGuard)`), menos as que não fazem sentido com ele: cadastro (`POST /users`), login, logout, "esqueci minha senha" e redefinição de senha. O logout fica aberto para conseguir limpar o cookie mesmo com o token vencido.
 
 ## Premissas
 

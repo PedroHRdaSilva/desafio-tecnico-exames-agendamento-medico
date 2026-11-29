@@ -1,23 +1,50 @@
 # Exemplos de requisições (curl)
 
-Exemplos do fluxo principal: buscar um exame, ver os horários de um médico e agendar.
+Exemplos do fluxo principal: entrar, buscar um exame, ver os horários de um médico e agendar.
 
 - A API precisa estar rodando em `http://localhost:3333` (veja o [README](../README.md)).
 - **No PowerShell, use `curl.exe`** em vez de `curl`. O `curl` do PowerShell é outro comando, que não aceita essas opções.
 - Troque as datas dos exemplos por uma data futura em que o médico atende.
 
-## 1. Buscar exames
+## 1. Criar conta e entrar
+
+Só cadastro, login, logout e recuperação de senha funcionam sem login. Todas as outras rotas pedem o cookie da sessão.
+
+Crie a conta:
+
+```bash
+curl -X POST "http://localhost:3333/users" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Maria Souza","email":"maria@email.com","password":"senha1234"}'
+```
+
+Depois entre. O `-c cookies.txt` guarda o cookie da sessão num arquivo:
+
+```bash
+curl -X POST "http://localhost:3333/auth/login" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"maria@email.com","password":"senha1234"}' \
+  -c cookies.txt
+```
+
+Nos próximos comandos, o `-b cookies.txt` envia esse cookie. Confira quem está logado:
+
+```bash
+curl "http://localhost:3333/auth/me" -b cookies.txt
+```
+
+## 2. Buscar exames
 
 Todos os exames:
 
 ```bash
-curl "http://localhost:3333/exams"
+curl "http://localhost:3333/exams" -b cookies.txt
 ```
 
 Busca por nome (ignora acentos e maiúsculas):
 
 ```bash
-curl "http://localhost:3333/exams?search=ressonancia%20cranio"
+curl "http://localhost:3333/exams?search=ressonancia%20cranio" -b cookies.txt
 ```
 
 Resposta (resumida):
@@ -35,21 +62,21 @@ Resposta (resumida):
 Um exame pelo id:
 
 ```bash
-curl "http://localhost:3333/exams/20"
+curl "http://localhost:3333/exams/20" -b cookies.txt
 ```
 
-## 2. Médicos e horários livres
+## 3. Médicos e horários livres
 
 Lista de médicos com os turnos (`weekday`: 0 = domingo ... 6 = sábado):
 
 ```bash
-curl "http://localhost:3333/doctors"
+curl "http://localhost:3333/doctors" -b cookies.txt
 ```
 
 Horários livres da Dra. Helena (id 1) numa quarta-feira, para a Ressonância de Crânio (40 min):
 
 ```bash
-curl "http://localhost:3333/doctors/1/availability?date=2026-12-02&examId=20"
+curl "http://localhost:3333/doctors/1/availability?date=2026-12-02&examId=20" -b cookies.txt
 ```
 
 Resposta (resumida):
@@ -68,31 +95,6 @@ Resposta (resumida):
 ```
 
 A lista vem vazia se o médico não atende no dia, se a data já passou ou se não sobrou horário.
-
-## 3. Criar conta e entrar
-
-Agendar exige login. Primeiro crie a conta:
-
-```bash
-curl -X POST "http://localhost:3333/users" \
-  -H "Content-Type: application/json" \
-  -d '{"name":"Maria Souza","email":"maria@email.com","password":"senha1234"}'
-```
-
-Depois entre. O `-c cookies.txt` guarda o cookie da sessão num arquivo:
-
-```bash
-curl -X POST "http://localhost:3333/auth/login" \
-  -H "Content-Type: application/json" \
-  -d '{"email":"maria@email.com","password":"senha1234"}' \
-  -c cookies.txt
-```
-
-Confira quem está logado (o `-b cookies.txt` envia o cookie):
-
-```bash
-curl "http://localhost:3333/auth/me" -b cookies.txt
-```
 
 ## 4. Agendar
 
@@ -122,13 +124,12 @@ O banco guarda as datas em UTC: `11:40Z` é `08:40` em Brasília.
 
 ## Erros
 
-| Situação                                       | Status | Exemplo de mensagem                                        |
-| ---------------------------------------------- | ------ | ---------------------------------------------------------- |
-| Horário ocupado, fora do turno ou no passado   | `409`  | Horário indisponível para agendamento                      |
-| Outro agendamento do mesmo médico em andamento | `409`  | A agenda deste médico está ocupada, tente novamente        |
-| Campo faltando ou em formato errado            | `400`  | Informe o fuso no startAt (ex.: 2026-12-02T08:40:00-03:00) |
-| Sem login                                      | `401`  | Token não informado                                        |
-| Médico ou exame que não existe                 | `404`  | Médico não encontrado                                      |
+| Situação                                     | Status | Exemplo de mensagem                                        |
+| -------------------------------------------- | ------ | ---------------------------------------------------------- |
+| Horário ocupado, fora do turno ou no passado | `409`  | Horário indisponível para agendamento                      |
+| Campo faltando ou em formato errado          | `400`  | Informe o fuso no startAt (ex.: 2026-12-02T08:40:00-03:00) |
+| Sem login                                    | `401`  | Token não informado                                        |
+| Médico ou exame que não existe               | `404`  | Médico não encontrado                                      |
 
 Para ver o conflito, repita o comando de agendar: na segunda vez o horário já está ocupado e a API responde `409`.
 
