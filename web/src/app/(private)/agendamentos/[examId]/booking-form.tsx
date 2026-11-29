@@ -15,7 +15,6 @@ type BookingFormProps = {
   examId: number;
   doctorId: number;
   slot: Slot;
-  // Chamado depois de agendar ou de dar conflito, para recarregar a agenda
   onFinish: () => void;
 };
 
