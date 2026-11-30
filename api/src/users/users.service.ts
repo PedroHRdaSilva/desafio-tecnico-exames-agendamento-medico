@@ -8,7 +8,7 @@ import { Model } from 'mongoose';
 import bcrypt from 'bcryptjs';
 import { CreateUserDto } from './dto/create-user.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
-import { User, UserDocument } from './entities/user.entity.js';
+import { User } from './entities/user.entity.js';
 
 @Injectable()
 export class UsersService {
@@ -16,7 +16,7 @@ export class UsersService {
     @InjectModel(User.name) private readonly userModel: Model<User>,
   ) {}
 
-  async create(createUserDto: CreateUserDto): Promise<UserDocument> {
+  async create(createUserDto: CreateUserDto) {
     const email = createUserDto.email.toLowerCase().trim();
 
     const emailInUse = await this.userModel.exists({ email });
@@ -26,11 +26,13 @@ export class UsersService {
 
     const passwordHash = await bcrypt.hash(createUserDto.password, 10);
 
-    return this.userModel.create({
+    const user = await this.userModel.create({
       name: createUserDto.name,
       email,
       password: passwordHash,
     });
+
+    return { _id: user._id, name: user.name, email: user.email };
   }
 
   async findAll() {

@@ -31,7 +31,6 @@ export function generateSlots({
 
       const isPast = !isAfter(start, now);
 
-      0;
       const isBusy = busy.some((item) => areIntervalsOverlapping(slot, item));
 
       if (!isPast && !isBusy) {
