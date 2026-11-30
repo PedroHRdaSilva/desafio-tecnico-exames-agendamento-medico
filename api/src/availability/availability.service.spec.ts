@@ -5,7 +5,6 @@ import { DoctorsService } from '../doctors/doctors.service.js';
 import { ExamsService } from '../exams/exams.service.js';
 import { AvailabilityService } from './availability.service.js';
 
-// 02/12/2026 é uma quarta-feira (weekday 3)
 const DATE = '2026-12-02';
 const WEDNESDAY = 3;
 
@@ -18,11 +17,9 @@ describe('AvailabilityService', () => {
   let service: AvailabilityService;
 
   beforeEach(() => {
-    // Fixa o "agora" no dia anterior, para nenhum horário ser passado
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-01T12:00:00-03:00'));
 
-    // Médico atende quarta das 08:00 às 12:00; exame dura 40 min
     const doctorsService = {
       findOne: vi.fn().mockResolvedValue({
         shifts: [{ weekday: WEDNESDAY, start: '08:00', end: '12:00' }],
@@ -75,7 +72,6 @@ describe('AvailabilityService', () => {
   });
 
   it('devolve lista vazia quando o médico não atende no dia da semana', async () => {
-    // 03/12/2026 é quinta: o médico só atende quarta
     const result = await service.getAvailability(1, '2026-12-03', 1);
 
     expect(result.slots).toEqual([]);

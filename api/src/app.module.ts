@@ -24,8 +24,6 @@ import { AppointmentModule } from './appointments/appointment.module.js';
       }),
     }),
 
-    // Rate limit: cada IP pode fazer até 100 requisições por minuto.
-    // Quem passa do limite recebe 429 (Too Many Requests).
     ThrottlerModule.forRoot({
       throttlers: [{ ttl: 60_000, limit: 100 }],
       errorMessage: 'Muitas tentativas. Aguarde um minuto e tente novamente.',
@@ -42,7 +40,6 @@ import { AppointmentModule } from './appointments/appointment.module.js';
   controllers: [AppController],
   providers: [
     AppService,
-    // Aplica o rate limit em todas as rotas
     { provide: APP_GUARD, useClass: ThrottlerGuard },
   ],
 })
