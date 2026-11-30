@@ -6,30 +6,30 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useCreateAppointment } from "@/api/generated/appointments/appointments";
+import type { SlotResponseDto } from "@/api/generated/model";
 import { useAuth } from "@/contexts/auth-context";
 import { ApiError } from "@/lib/api";
-import { createAppointment } from "@/lib/appointments";
-import type { Slot } from "@/types/availability";
 
-type BookingFormProps = {
+type ConfirmAppointmentFormProps = {
   examId: number;
   doctorId: number;
-  slot: Slot;
+  slot: SlotResponseDto;
   onFinish: () => void;
 };
 
-export function BookingForm({
+export function ConfirmAppointmentForm({
   examId,
   doctorId,
   slot,
   onFinish,
-}: BookingFormProps) {
+}: ConfirmAppointmentFormProps) {
   const { user } = useAuth();
-  // Já começa com o nome do usuário logado
-  const [patientName, setPatientName] = useState(user.name);
-  const [submitting, setSubmitting] = useState(false);
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  const [patientName, setPatientName] = useState(user.name);
+  const { mutate, isPending } = useCreateAppointment();
+
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const name = patientName.trim();
@@ -38,31 +38,27 @@ export function BookingForm({
       return;
     }
 
-    setSubmitting(true);
-    try {
-      await createAppointment({
-        patientName: name,
-        examId,
-        doctorId,
-        startAt: slot.startAt,
-      });
-      toast.success(`Exame agendado para as ${slot.time}.`);
-      onFinish();
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 409) {
-        // Alguém pegou o horário antes: avisa e recarrega a agenda
-        toast.error(error.message);
-        onFinish();
-      } else {
-        toast.error(
-          error instanceof ApiError
-            ? error.message
-            : "Não foi possível agendar o exame.",
-        );
-      }
-    } finally {
-      setSubmitting(false);
-    }
+    mutate(
+      { data: { patientName: name, examId, doctorId, startAt: slot.startAt } },
+      {
+        onSuccess: () => {
+          toast.success(`Exame agendado para as ${slot.time}.`);
+          onFinish();
+        },
+        onError: (error: unknown) => {
+          if (error instanceof ApiError && error.status === 409) {
+            toast.error(error.message);
+            onFinish();
+          } else {
+            toast.error(
+              error instanceof ApiError
+                ? error.message
+                : "Não foi possível agendar o exame.",
+            );
+          }
+        },
+      },
+    );
   }
 
   return (
@@ -85,8 +81,8 @@ export function BookingForm({
         />
       </div>
 
-      <Button type="submit" disabled={submitting} className="h-10 sm:w-fit">
-        {submitting ? "Agendando..." : "Confirmar agendamento"}
+      <Button type="submit" disabled={isPending} className="h-10 sm:w-fit">
+        {isPending ? "Agendando..." : "Confirmar agendamento"}
       </Button>
     </form>
   );

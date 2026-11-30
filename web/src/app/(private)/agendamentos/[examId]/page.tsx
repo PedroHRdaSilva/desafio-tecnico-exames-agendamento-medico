@@ -3,11 +3,14 @@
 import { ArrowLeft, Clock } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Label } from "@/components/ui/label";
+import { useListDoctors } from "@/api/generated/doctors/doctors";
+import { useGetExam } from "@/api/generated/exams/exams";
 import { useAvailability } from "@/hooks/use-availability";
 import { errorMessage } from "@/lib/api";
 import {
@@ -15,58 +18,30 @@ import {
   workDays,
   workDaysLabel,
 } from "@/lib/doctor-schedule";
-import { getDoctors } from "@/lib/doctors";
-import { getExam } from "@/lib/exams";
-import type { Doctor } from "@/types/doctor";
-import type { Exam } from "@/types/exam";
 
-import { DatePicker } from "./date-picker";
 import { SlotList } from "./slot-list";
-
-type PageData =
-  | { status: "success"; exam: Exam; doctors: Doctor[] }
-  | { status: "error"; message: string };
 
 export default function AvailabilityPage() {
   const params = useParams<{ examId: string }>();
   const examId = Number(params.examId);
-
-  const [pageData, setPageData] = useState<PageData | null>(null);
 
   const [doctorId, setDoctorId] = useState<number | null>(null);
   const [date, setDate] = useState(todayInBrasilia);
 
   const { state: slotsState, reload } = useAvailability(doctorId, date, examId);
 
-  useEffect(() => {
-    let ignore = false;
+  const examQuery = useGetExam(examId);
+  const doctorsQuery = useListDoctors();
 
-    Promise.all([getExam(examId), getDoctors()])
-      .then(([exam, doctors]) => {
-        if (!ignore) setPageData({ status: "success", exam, doctors });
-      })
-      .catch((error) => {
-        if (!ignore) {
-          setPageData({
-            status: "error",
-            message: errorMessage(error, "Não foi possível carregar o exame."),
-          });
-        }
-      });
-
-    return () => {
-      ignore = true;
-    };
-  }, [examId]);
-
-  if (!pageData) {
-    return <div className="h-64 animate-pulse rounded-xl bg-muted" />;
-  }
-
-  if (pageData.status === "error") {
+  if (examQuery.isError || doctorsQuery.isError) {
     return (
       <div className="flex flex-col items-center gap-3 py-10 text-center">
-        <p className="text-sm text-destructive">{pageData.message}</p>
+        <p className="text-sm text-destructive">
+          {errorMessage(
+            examQuery.error ?? doctorsQuery.error,
+            "Não foi possível carregar o exame.",
+          )}
+        </p>
         <Link
           href="/agendamentos"
           className={buttonVariants({ variant: "outline" })}
@@ -77,7 +52,12 @@ export default function AvailabilityPage() {
     );
   }
 
-  const { exam, doctors } = pageData;
+  if (examQuery.isPending || doctorsQuery.isPending) {
+    return <div className="h-64 animate-pulse rounded-xl bg-muted" />;
+  }
+
+  const exam = examQuery.data;
+  const doctors = doctorsQuery.data;
   const doctor = doctors.find((item) => item._id === doctorId);
   const doctorDays = doctor ? workDays(doctor) : undefined;
 

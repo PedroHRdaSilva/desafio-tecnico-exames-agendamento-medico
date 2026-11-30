@@ -15,34 +15,34 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { api, ApiError } from "@/lib/api";
+import { useForgotPassword } from "@/api/generated/auth/auth";
+import { ApiError } from "@/lib/api";
 import { useRouter } from "next/navigation";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
-  const [loading, setLoading] = useState(false);
+  const { mutate: forgotPassword, isPending } = useForgotPassword();
   const router = useRouter();
 
-  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
+  function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    setLoading(true);
 
-    try {
-      await api("/auth/forgot-password", {
-        method: "POST",
-        body: JSON.stringify({ email: email.trim() }),
-      });
-      toast.success(
-        "Se houver uma conta com esse e-mail, você receberá um link para redefinir sua senha.",
-      );
-      router.push("/signin");
-    } catch (error) {
-      toast.error(
-        error instanceof ApiError ? error.message : "Erro ao enviar e-mail",
-      );
-    } finally {
-      setLoading(false);
-    }
+    forgotPassword(
+      { data: { email: email.trim() } },
+      {
+        onSuccess: () => {
+          toast.success(
+            "Se houver uma conta com esse e-mail, você receberá um link para redefinir sua senha.",
+          );
+          router.push("/signin");
+        },
+        onError: (error: unknown) => {
+          toast.error(
+            error instanceof ApiError ? error.message : "Erro ao enviar e-mail",
+          );
+        },
+      },
+    );
   }
 
   return (
@@ -70,8 +70,8 @@ export default function ForgotPasswordPage() {
               />
             </div>
 
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? "Enviando..." : "Enviar link"}
+            <Button type="submit" className="w-full" disabled={isPending}>
+              {isPending ? "Enviando..." : "Enviar link"}
             </Button>
           </form>
         </CardContent>

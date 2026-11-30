@@ -16,14 +16,14 @@ import {
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { SigninData, signinSchema } from "@/app/signin/schema";
-import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { api, ApiError } from "@/lib/api";
+import { useLogin } from "@/api/generated/auth/auth";
+import { ApiError } from "@/lib/api";
 
 export default function SigninPage() {
   const router = useRouter();
-  const [loading, setLoading] = useState(false);
+  const { mutate: login, isPending } = useLogin();
   const {
     register,
     handleSubmit,
@@ -35,30 +35,28 @@ export default function SigninPage() {
     defaultValues: { email: "", password: "" },
   });
 
-  async function onSubmit(data: SigninData) {
-    setLoading(true);
-    try {
-      await api("/auth/login", {
-        method: "POST",
-        body: JSON.stringify(data),
-      });
+  function onSubmit(data: SigninData) {
+    login(
+      { data },
+      {
+        onSuccess: () => {
+          toast.success("Login realizado com sucesso!");
+          router.push("/agendamentos");
+        },
+        onError: (error: unknown) => {
+          if (error instanceof ApiError && error.status === 401) {
+            toast.error("Credenciais inválidas. Verifique seu e-mail e senha.");
+            return;
+          }
 
-      toast.success("Login realizado com sucesso!");
-      router.push("/agendamentos");
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) {
-        toast.error("Credenciais inválidas. Verifique seu e-mail e senha.");
-        return;
-      }
-
-      toast.error(
-        error instanceof ApiError
-          ? error.message
-          : "Não foi possível conectar ao servidor. Tente novamente.",
-      );
-    } finally {
-      setLoading(false);
-    }
+          toast.error(
+            error instanceof ApiError
+              ? error.message
+              : "Não foi possível conectar ao servidor. Tente novamente.",
+          );
+        },
+      },
+    );
   }
 
   return (
@@ -112,8 +110,8 @@ export default function SigninPage() {
           </CardContent>
 
           <CardFooter className="flex-col gap-2">
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? "Entrando..." : "Entrar"}
+            <Button type="submit" className="w-full" disabled={isPending}>
+              {isPending ? "Entrando..." : "Entrar"}
             </Button>
 
             <Button type="button" variant="outline" className="w-full">

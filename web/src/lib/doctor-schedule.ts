@@ -1,4 +1,4 @@
-import type { Doctor } from "@/types/doctor";
+import type { DoctorResponseDto } from "@/api/generated/model";
 
 const WEEKDAYS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
@@ -10,7 +10,7 @@ export function todayInBrasilia() {
 }
 
 // Dias da semana em que o médico atende (0 = domingo)
-export function workDays(doctor: Doctor) {
+export function workDays(doctor: DoctorResponseDto) {
   return new Set(doctor.shifts.map((shift) => shift.weekday));
 }
 

@@ -13,6 +13,7 @@ import type { Response } from 'express';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -21,6 +22,8 @@ import { AuthService } from './auth.service.js';
 import { LoginDto } from './dto/login.dto.js';
 import { ForgotPasswordDto } from './dto/forgot-password.dto.js';
 import { ResetPasswordDto } from './dto/reset-password.dto.js';
+import { SuccessResponseDto } from '../common/success-response.dto.js';
+import { UserResponseDto } from '../users/dto/user-response.dto.js';
 import {
   JwtAuthGuard,
   TOKEN_COOKIE,
@@ -35,7 +38,8 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post('login')
-  @ApiOperation({ summary: 'Realiza login do usuário' })
+  @ApiOperation({ operationId: 'login', summary: 'Realiza login do usuário' })
+  @ApiOkResponse({ type: SuccessResponseDto })
   @ApiBadRequestResponse({ description: 'Dados inválidos' })
   @ApiUnauthorizedResponse({ description: 'E-mail ou senha inválidos' })
   async login(
@@ -57,7 +61,11 @@ export class AuthController {
   @Get('me')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Retorna os dados do usuário logado' })
+  @ApiOperation({
+    operationId: 'getMe',
+    summary: 'Retorna os dados do usuário logado',
+  })
+  @ApiOkResponse({ type: UserResponseDto })
   @ApiUnauthorizedResponse({ description: 'Token ausente ou inválido' })
   me(@Req() req: AuthenticatedRequest) {
     return req.user;
@@ -65,7 +73,11 @@ export class AuthController {
 
   @Post('logout')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Encerra a sessão removendo o cookie do token' })
+  @ApiOperation({
+    operationId: 'logout',
+    summary: 'Encerra a sessão removendo o cookie do token',
+  })
+  @ApiOkResponse({ type: SuccessResponseDto })
   logout(@Res({ passthrough: true }) res: Response) {
     res.clearCookie(TOKEN_COOKIE, {
       httpOnly: true,
@@ -78,17 +90,23 @@ export class AuthController {
 
   @Post('forgot-password')
   @ApiOperation({
+    operationId: 'forgotPassword',
     summary: 'Envia e-mail para redefinir a senha',
     description:
       'Responde com sucesso mesmo se o e-mail não estiver cadastrado, para não revelar quais e-mails têm conta. O e-mail só é enviado se o usuário existir.',
   })
+  @ApiOkResponse({ type: Boolean })
   @ApiBadRequestResponse({ description: 'E-mail inválido' })
   forgotPassword(@Body() { email }: ForgotPasswordDto) {
     return this.authService.forgotPassword(email);
   }
 
   @Post('reset-password')
-  @ApiOperation({ summary: 'Redefine a senha com o token recebido por e-mail' })
+  @ApiOperation({
+    operationId: 'resetPassword',
+    summary: 'Redefine a senha com o token recebido por e-mail',
+  })
+  @ApiOkResponse({ type: Boolean })
   @ApiBadRequestResponse({
     description: 'Dados inválidos ou token inválido/expirado',
   })

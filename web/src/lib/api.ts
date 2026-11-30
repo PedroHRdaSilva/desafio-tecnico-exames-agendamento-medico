@@ -12,8 +12,6 @@ export class ApiError extends Error {
   }
 }
 
-// Mensagem para mostrar na tela: a da API, ou um texto padrão
-// quando o erro não veio da API (ex.: sem internet)
 export function errorMessage(error: unknown, fallback: string) {
   return error instanceof ApiError ? error.message : fallback;
 }
@@ -26,7 +24,7 @@ async function extractErrorMessage(res: Response): Promise<string> {
     if (Array.isArray(message)) return message.join(", ");
     if (typeof message === "string") return message;
   } catch {
-    // corpo não é JSON: usa o texto cru abaixo
+    // corpo não é JSON: usa o texto cru abaixo!
   }
 
   return body || res.statusText;

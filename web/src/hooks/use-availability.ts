@@ -1,76 +1,58 @@
-import { useCallback, useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
 
+import {
+  getGetDoctorAvailabilityQueryKey,
+  useGetDoctorAvailability,
+} from "@/api/generated/doctors/doctors";
+import type { SlotResponseDto } from "@/api/generated/model";
 import { errorMessage } from "@/lib/api";
-import { getAvailability } from "@/lib/doctors";
-import type { Slot } from "@/types/availability";
 
 // Em que estado está a lista de horários livres
 export type AvailabilityState =
   | { status: "idle" } // ainda falta escolher médico ou data
   | { status: "loading" }
   | { status: "error"; message: string }
-  | { status: "success"; slots: Slot[] };
-
-// Resposta guardada junto com a "chave" da busca que a gerou
-type Result = { key: string } & AvailabilityState;
+  | { status: "success"; slots: SlotResponseDto[] };
 
 // Busca os horários livres de um médico numa data.
-// Busca de novo sozinho quando o médico ou a data mudam, ou quando chamam reload().
+// O React Query busca de novo sozinho quando o médico, a data ou o exame mudam
+// (eles fazem parte da query key) e ignora respostas de buscas antigas.
 export function useAvailability(
   doctorId: number | null,
   date: string,
   examId: number,
 ) {
-  const [result, setResult] = useState<Result | null>(null);
-  // Muda depois de agendar, para buscar a agenda de novo
-  const [reloadKey, setReloadKey] = useState(0);
+  const queryClient = useQueryClient();
+  const canFetch = !!doctorId && !!date;
 
-  // Identifica a busca atual. Ex.: "1-2026-12-02-0"
-  const key = doctorId && date ? `${doctorId}-${date}-${reloadKey}` : null;
+  const query = useGetDoctorAvailability(
+    doctorId ?? 0,
+    { date, examId },
+    { query: { enabled: canFetch } },
+  );
 
-  useEffect(() => {
-    if (!doctorId || !date) return;
-    // Se o médico ou a data mudarem antes da resposta chegar,
-    // a resposta antiga é ignorada
-    let ignore = false;
-    const requestKey = `${doctorId}-${date}-${reloadKey}`;
+  // Depois de agendar: marca como velha a agenda desse médico (todas as datas),
+  // assim a data atual busca de novo e as outras não usam cache desatualizado
+  const reload = useCallback(() => {
+    if (!doctorId) return;
+    // A chave começa com "/doctors/:id/availability", então pega todas as datas
+    const [path] = getGetDoctorAvailabilityQueryKey(doctorId);
+    queryClient.invalidateQueries({ queryKey: [path] });
+  }, [doctorId, queryClient]);
 
-    getAvailability(doctorId, date, examId)
-      .then((availability) => {
-        if (!ignore) {
-          setResult({
-            key: requestKey,
-            status: "success",
-            slots: availability.slots,
-          });
-        }
-      })
-      .catch((error) => {
-        if (!ignore) {
-          setResult({
-            key: requestKey,
-            status: "error",
-            message: errorMessage(error, "Não foi possível carregar a agenda."),
-          });
-        }
-      });
-
-    return () => {
-      ignore = true;
-    };
-  }, [doctorId, date, examId, reloadKey]);
-
-  const reload = useCallback(() => setReloadKey((value) => value + 1), []);
-
-  // Sem médico ou data: nada para buscar.
-  // Resposta de outra busca (ou nenhuma ainda): está carregando.
   let state: AvailabilityState;
-  if (!key) {
+  if (!canFetch) {
     state = { status: "idle" };
-  } else if (result?.key !== key) {
+  } else if (query.isPending) {
     state = { status: "loading" };
+  } else if (query.isError) {
+    state = {
+      status: "error",
+      message: errorMessage(query.error, "Não foi possível carregar a agenda."),
+    };
   } else {
-    state = result;
+    state = { status: "success", slots: query.data.slots };
   }
 
   return { state, reload };

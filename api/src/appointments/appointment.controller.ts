@@ -3,6 +3,7 @@ import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiConflictResponse,
+  ApiCreatedResponse,
   ApiNotFoundResponse,
   ApiOperation,
   ApiTags,
@@ -14,6 +15,7 @@ import {
   type AuthenticatedRequest,
 } from '../auth/jwt-auth.guard.js';
 import { AppointmentService } from './appointment.service.js';
+import { AppointmentResponseDto } from './dto/appointment-response.dto.js';
 import { CreateAppointmentDto } from './dto/create-appointment.dto.js';
 
 @ApiTags('Appointments')
@@ -24,7 +26,11 @@ export class AppointmentController {
   @Post()
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Agenda um exame em um horário livre' })
+  @ApiOperation({
+    operationId: 'createAppointment',
+    summary: 'Agenda um exame em um horário livre',
+  })
+  @ApiCreatedResponse({ type: AppointmentResponseDto })
   @ApiBadRequestResponse({ description: 'Dados inválidos' })
   @ApiUnauthorizedResponse({ description: 'Token ausente ou inválido' })
   @ApiNotFoundResponse({ description: 'Médico ou exame não encontrado' })

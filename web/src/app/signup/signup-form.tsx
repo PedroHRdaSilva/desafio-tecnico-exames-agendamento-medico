@@ -16,12 +16,12 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { SignupData, signupSchema } from "@/app/signup/schema";
-import { api, ApiError } from "@/lib/api";
-import { useState } from "react";
+import { useCreateUser } from "@/api/generated/users/users";
+import { ApiError } from "@/lib/api";
 
 export function SignupForm() {
   const router = useRouter();
-  const [loading, setLoading] = useState(false);
+  const { mutate: createUser, isPending } = useCreateUser();
 
   const form = useForm<SignupData>({
     resolver: zodResolver(signupSchema),
@@ -34,33 +34,32 @@ export function SignupForm() {
     },
   });
 
-  async function onSubmit(data: SignupData) {
+  function onSubmit(data: SignupData) {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { confirmPassword, ...payload } = data;
-    setLoading(true);
-    try {
-      await api("/users", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
 
-      form.reset();
-      toast.success("Conta criada com sucesso!");
-      router.push("/signin");
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 409) {
-        form.setError("email", { message: error.message });
-        return;
-      }
+    createUser(
+      { data: payload },
+      {
+        onSuccess: () => {
+          form.reset();
+          toast.success("Conta criada com sucesso!");
+          router.push("/signin");
+        },
+        onError: (error: unknown) => {
+          if (error instanceof ApiError && error.status === 409) {
+            form.setError("email", { message: error.message });
+            return;
+          }
 
-      toast.error(
-        error instanceof ApiError
-          ? error.message
-          : "Não foi possível conectar ao servidor. Tente novamente.",
-      );
-    } finally {
-      setLoading(false);
-    }
+          toast.error(
+            error instanceof ApiError
+              ? error.message
+              : "Não foi possível conectar ao servidor. Tente novamente.",
+          );
+        },
+      },
+    );
   }
 
   return (
@@ -131,8 +130,8 @@ export function SignupForm() {
           )}
         />
 
-        <Button type="submit" className="w-full" disabled={loading}>
-          {loading ? "Criando conta..." : "Criar conta"}
+        <Button type="submit" className="w-full" disabled={isPending}>
+          {isPending ? "Criando conta..." : "Criar conta"}
         </Button>
       </form>
     </Form>
