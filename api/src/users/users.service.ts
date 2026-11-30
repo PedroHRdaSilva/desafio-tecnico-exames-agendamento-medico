@@ -62,8 +62,6 @@ export class UsersService {
     }
 
     if (updateUserDto.email) {
-      //ne :  busca usuario e ignora o id do usuarioq ue esta
-      // sendo atualizadopara não dar conflito com ele mesmo
       const emailInUse = await this.userModel.exists({
         email: updateUserDto.email,
         _id: { $ne: id },

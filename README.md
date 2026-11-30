@@ -64,10 +64,17 @@ Os exemplos `curl` de todas as rotas do fluxo principal estão em [`docs/exemplo
 
 ```bash
 cd api
-npm test          # testes unitários
+npm test          # roda os testes
 npm run test:cov  # testes com relatório de cobertura
-npm run test:e2e  # testes end-to-end (precisa do MongoDB rodando)
 ```
+
+Os testes são unitários (Vitest) e não precisam do MongoDB. Cobrem as regras do enunciado:
+
+- Geração de horários: turno, duração, sobreposição e horários passados
+- Expediente: só gera horários nos dias e turnos do médico
+- Agendamento: término e blocos calculados; horário ocupado ou duplicado → `409`
+- Blocos de 10 minutos usados contra agendamento simultâneo
+- Busca de exames e validação do `exames.csv`
 
 ## Carga de dados
 
@@ -93,7 +100,7 @@ Monorepo com duas pastas: `api/` (back-end) e `web/` (front-end). Cada uma tem o
 - **NestJS**, a stack preferida do desafio. Cada assunto é um módulo: `exams`, `doctors`, `availability`, `appointments`, `users`, `auth` e `email`.
 - **MongoDB com Mongoose.** Os médicos têm uma lista de turnos dentro do próprio documento, o que encaixa bem num banco de documentos. Ele roda no Docker para não precisar instalar nada além do Docker.
 - **Validação na entrada** com `class-validator` nos DTOs. Dados inválidos voltam `400` com a mensagem do campo, e o `ValidationPipe` descarta campos que não estão no DTO.
-- **A conta dos horários fica numa função pura** (`api/src/availability/generate-slots.ts`). Ela recebe os turnos, a duração do exame, os horários ocupados e o "agora", tudo em minutos desde a meia-noite, e devolve os inícios livres. Não depende de banco nem de fuso, o que facilita testar.
+- **A conta dos horários fica numa função pura** (`api/src/availability/generate-slots.ts`). Ela recebe os turnos, os horários ocupados e o "agora" como instantes (`Date`), além da duração do exame, e devolve os inícios livres. A conversão do fuso de Brasília é feita antes, em `common/clinic-time.ts`. Não depende do banco, o que facilita testar.
 - **O agendamento reaproveita a disponibilidade.** Ao criar um agendamento, a API calcula de novo os horários livres e só aceita se o `startAt` enviado for um deles. Assim, as regras de turno, passado e sobreposição ficam num lugar só.
 
 ### Concorrência: sem agendamento duplicado
@@ -110,10 +117,13 @@ Por que blocos, e não um índice único no `startAt`: exames de durações dife
 
 Por que 10 minutos: é o maior bloco que divide todas as durações do catálogo (20, 30 e 40). Um exame de 25 min exigiria blocos de 5.
 
+> Se o banco tiver agendamentos de uma versão anterior (sem o campo `blocks`), rode `docker compose down -v` para começar limpo.
+
 ### Front-end: Next.js + React + TypeScript
 
 - **Next.js (App Router)**, por já trazer rotas, layouts e o `proxy` que protege as páginas logadas sem configuração extra.
 - **react-hook-form + zod** nos formulários, com mensagens de erro em cada campo.
+- **Orval + React Query** para falar com a API. O Orval lê o Swagger e gera os tipos e os hooks (`useListExams`, `useCreateAppointment`...) em `src/api/generated`. O React Query cuida de cache, loading e erro. Para gerar de novo após mudar a API: `npm run api:generate` (com a API rodando).
 - **Tailwind + componentes em `src/components/ui`** (no estilo shadcn/ui) para a interface, e **sonner** para os avisos de sucesso e erro.
 
 ### Autenticação
@@ -140,11 +150,12 @@ Todas as rotas exigem login (`@UseGuards(JwtAuthGuard)`), menos as que não faze
 
 ## Comandos úteis
 
-| Comando                  | Onde   | O que faz                           |
-| ------------------------ | ------ | ----------------------------------- |
-| `docker compose up -d`   | raiz   | Sobe o MongoDB                      |
-| `docker compose down`    | raiz   | Para o MongoDB (os dados continuam) |
-| `docker compose down -v` | raiz   | Para o MongoDB e **apaga** os dados |
-| `npm run start:dev`      | `api/` | API em modo desenvolvimento         |
-| `npm test`               | `api/` | Testes da API                       |
-| `npm run dev`            | `web/` | Front em modo desenvolvimento       |
+| Comando                  | Onde   | O que faz                                            |
+| ------------------------ | ------ | ---------------------------------------------------- |
+| `docker compose up -d`   | raiz   | Sobe o MongoDB                                       |
+| `docker compose down`    | raiz   | Para o MongoDB (os dados continuam)                  |
+| `docker compose down -v` | raiz   | Para o MongoDB e **apaga** os dados                  |
+| `npm run start:dev`      | `api/` | API em modo desenvolvimento                          |
+| `npm test`               | `api/` | Testes da API                                        |
+| `npm run dev`            | `web/` | Front em modo desenvolvimento                        |
+| `npm run api:generate`   | `web/` | Gera tipos e hooks a partir do Swagger (API rodando) |

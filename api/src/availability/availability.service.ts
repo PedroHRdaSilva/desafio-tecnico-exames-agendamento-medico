@@ -33,8 +33,6 @@ export class AvailabilityService {
       slots: [] as { time: string; startAt: string }[],
     };
 
-    // Turnos do médico nesse dia da semana, como instantes daquele dia.
-    // Ex.: 08:00–12:00 de 02/12 → 2026-12-02T11:00Z até 2026-12-02T15:00Z
     const weekday = weekdayOf(date);
     const shifts: Interval[] = doctor.shifts
       .filter((shift) => shift.weekday === weekday)
@@ -47,25 +45,20 @@ export class AvailabilityService {
       return result;
     }
 
-    // Agendamentos do médico nesse dia (da meia-noite até a meia-noite seguinte).
-    // Já vêm do banco como Date e entram direto como horários ocupados.
     const dayStart = clinicDateTime(date, '00:00');
     const dayEnd = addDays(dayStart, 1);
-    // O find() retorna um array vazio se não houver agendamentos.
+
     const appointments = await this.appointmentModel.find({
       doctorId,
       startAt: { $lt: dayEnd },
       endAt: { $gt: dayStart },
     });
 
-    //Pega os intervalos, ocupados pelos agendamentos do médico nesse dia.
     const busy: Interval[] = appointments.map((appointment) => ({
       start: appointment.startAt,
       end: appointment.endAt,
     }));
 
-    // Datas passadas não precisam de regra à parte:
-    // todos os horários delas já começaram e são descartados pelo "now"
     const slots = generateSlots({
       shifts,
       durationMinutes: exam.durationMinutes,
@@ -73,7 +66,6 @@ export class AvailabilityService {
       now: new Date(),
     });
 
-    // O front mostra "time" e envia "startAt" de volta no agendamento
     result.slots = slots.map((slot) => ({
       time: formatInClinic(slot, 'HH:mm'),
       startAt: formatInClinic(slot, "yyyy-MM-dd'T'HH:mm:ssXXX"),

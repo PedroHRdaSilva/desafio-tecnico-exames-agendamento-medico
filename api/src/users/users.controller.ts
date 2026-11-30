@@ -35,7 +35,6 @@ import {
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
-  // Cadastro: rota pública
   @Post()
   @ApiOperation({ operationId: 'createUser', summary: 'Cria um usuário' })
   @ApiCreatedResponse({ description: 'Usuário criado', type: UserResponseDto })

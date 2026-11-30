@@ -37,7 +37,4 @@ export const AppointmentSchema = SchemaFactory.createForClass(Appointment);
 
 AppointmentSchema.index({ doctorId: 1, startAt: 1 });
 
-// Impede sobreposição: dois agendamentos do mesmo médico não podem
-// ter um bloco em comum. Se dois pedidos chegarem juntos para horários
-// que se cruzam, o banco grava um e recusa o outro (erro 11000).
 AppointmentSchema.index({ doctorId: 1, blocks: 1 }, { unique: true });

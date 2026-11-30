@@ -1,9 +1,9 @@
 function normalize(text: string): string {
   return text
     .toLowerCase()
-    .normalize('NFD') // separa a letra do acento: "ô" → "o" + "^"
-    .replace(/[\u0300-\u036f]/g, '') // remove os acentos que ficaram soltos
-    .replace(/[^a-z0-9]+/g, ' ') // hífen, parênteses, ".*" etc. viram espaço
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
     .trim();
 }
 
