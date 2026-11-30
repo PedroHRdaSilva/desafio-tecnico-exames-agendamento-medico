@@ -75,6 +75,7 @@ Os testes são unitários (Vitest) e não precisam do MongoDB. Cobrem as regras 
 - Agendamento: término e blocos calculados; horário ocupado ou duplicado → `409`
 - Blocos de 10 minutos usados contra agendamento simultâneo
 - Busca de exames e validação do `exames.csv`
+- Login: senha certa gera o token; senha errada ou e-mail inexistente → `401`
 
 ## Carga de dados
 

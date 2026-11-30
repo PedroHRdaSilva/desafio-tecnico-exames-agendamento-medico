@@ -8,7 +8,6 @@ import { ptBR } from "react-day-picker/locale";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils/utils";
 
-// Calendário no estilo do shadcn, usando o react-day-picker por baixo
 function Calendar({
   className,
   classNames,

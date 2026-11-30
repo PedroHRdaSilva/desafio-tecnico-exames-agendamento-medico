@@ -23,9 +23,7 @@ async function extractErrorMessage(res: Response): Promise<string> {
     const { message } = JSON.parse(body);
     if (Array.isArray(message)) return message.join(", ");
     if (typeof message === "string") return message;
-  } catch {
-    // corpo não é JSON: usa o texto cru abaixo!
-  }
+  } catch {}
 
   return body || res.statusText;
 }

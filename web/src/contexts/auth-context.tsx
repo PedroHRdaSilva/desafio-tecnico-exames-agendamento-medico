@@ -26,9 +26,7 @@ export function AuthProvider({ user, children }: AuthProviderProps) {
 
   function logout() {
     mutate(undefined, {
-      // Dando certo ou não, sai da área logada
       onSettled: () => {
-        // Apaga o cache para o próximo usuário não ver dados deste
         queryClient.clear();
         router.replace("/signin");
         router.refresh();

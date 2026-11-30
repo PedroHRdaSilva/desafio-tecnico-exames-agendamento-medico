@@ -34,8 +34,6 @@ import {
 
 const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
 
-// Rotas sensíveis: no máximo 5 tentativas por minuto por IP,
-// para dificultar descobrir senha por tentativa e erro (força bruta)
 const STRICT_LIMIT = { default: { ttl: 60_000, limit: 5 } };
 const TOO_MANY = { description: 'Muitas tentativas. Aguarde um minuto' };
 

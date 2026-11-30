@@ -114,10 +114,6 @@ export default function SigninPage() {
               {isPending ? "Entrando..." : "Entrar"}
             </Button>
 
-            <Button type="button" variant="outline" className="w-full">
-              Login com Google
-            </Button>
-
             <p className="mt-2 text-sm text-muted-foreground">
               Não tem uma conta?{" "}
               <Link
