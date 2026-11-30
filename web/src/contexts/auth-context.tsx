@@ -1,14 +1,15 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { createContext, useContext } from "react";
 
-import { api } from "@/lib/api";
+import { useLogout } from "@/api/generated/auth/auth";
 import type { User } from "@/types/user";
 
 type AuthContextValue = {
   user: User;
-  logout: () => Promise<void>;
+  logout: () => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -20,14 +21,19 @@ type AuthProviderProps = {
 
 export function AuthProvider({ user, children }: AuthProviderProps) {
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const { mutate } = useLogout();
 
-  async function logout() {
-    try {
-      await api("/auth/logout", { method: "POST" });
-    } finally {
-      router.replace("/signin");
-      router.refresh();
-    }
+  function logout() {
+    mutate(undefined, {
+      // Dando certo ou não, sai da área logada
+      onSettled: () => {
+        // Apaga o cache para o próximo usuário não ver dados deste
+        queryClient.clear();
+        router.replace("/signin");
+        router.refresh();
+      },
+    });
   }
 
   return (

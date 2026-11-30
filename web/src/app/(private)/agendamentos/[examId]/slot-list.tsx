@@ -5,20 +5,16 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { AvailabilityState } from "@/hooks/use-availability";
 
-import { BookingForm } from "./booking-form";
+import { ConfirmAppointmentForm } from "./confirm-appointment-form";
 
 type SlotListProps = {
   state: AvailabilityState;
   examId: number;
   doctorId: number | null;
-  // Chamado depois de agendar ou de dar conflito, para recarregar a agenda
   onBooked: () => void;
 };
 
-// Mostra a lista de horários livres em cada estado
-// e o formulário de agendamento do horário escolhido
 export function SlotList({ state, examId, doctorId, onBooked }: SlotListProps) {
-  // startAt do horário clicado
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
 
   if (state.status === "idle") {
@@ -80,7 +76,7 @@ export function SlotList({ state, examId, doctorId, onBooked }: SlotListProps) {
       </ul>
 
       {slot && doctorId && (
-        <BookingForm
+        <ConfirmAppointmentForm
           examId={examId}
           doctorId={doctorId}
           slot={slot}

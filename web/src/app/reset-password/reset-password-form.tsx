@@ -17,10 +17,10 @@ import {
   ResetPasswordData,
   resetPasswordSchema,
 } from "@/app/reset-password/schema";
-import { api, ApiError } from "@/lib/api";
+import { useResetPassword } from "@/api/generated/auth/auth";
+import { ApiError } from "@/lib/api";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 
 type ResetPasswordFormProps = {
   token: string;
@@ -28,7 +28,7 @@ type ResetPasswordFormProps = {
 
 export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
   const router = useRouter();
-  const [loading, setLoading] = useState(false);
+  const { mutate: resetPassword, isPending } = useResetPassword();
   const form = useForm<ResetPasswordData>({
     resolver: zodResolver(resetPasswordSchema),
     mode: "onTouched",
@@ -38,32 +38,30 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
     },
   });
 
-  const onSubmit = async ({ password }: ResetPasswordData) => {
-    setLoading(true);
-    try {
-      await api("/auth/reset-password", {
-        method: "POST",
-        body: JSON.stringify({ token, password }),
-      });
+  const onSubmit = ({ password }: ResetPasswordData) => {
+    resetPassword(
+      { data: { token, password } },
+      {
+        onSuccess: () => {
+          form.reset();
+          toast.success("Senha redefinida com sucesso!");
+          router.push("/signin");
+        },
+        onError: (error: unknown) => {
+          if (error instanceof ApiError && error.status === 400) {
+            toast.error("Token inválido ou expirado. Solicite um novo link.");
+            router.push("/forgot-password");
+            return;
+          }
 
-      form.reset();
-      toast.success("Senha redefinida com sucesso!");
-      router.push("/signin");
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 400) {
-        toast.error("Token inválido ou expirado. Solicite um novo link.");
-        router.push("/forgot-password");
-        return;
-      }
-
-      toast.error(
-        error instanceof ApiError
-          ? error.message
-          : "Não foi possível conectar ao servidor. Tente novamente.",
-      );
-    } finally {
-      setLoading(false);
-    }
+          toast.error(
+            error instanceof ApiError
+              ? error.message
+              : "Não foi possível conectar ao servidor. Tente novamente.",
+          );
+        },
+      },
+    );
   };
 
   return (
@@ -102,8 +100,8 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
           )}
         />
 
-        <Button type="submit" className="w-full" disabled={loading}>
-          {loading ? "Redefinindo..." : "Redefinir senha"}
+        <Button type="submit" className="w-full" disabled={isPending}>
+          {isPending ? "Redefinindo..." : "Redefinir senha"}
         </Button>
       </form>
     </Form>

@@ -6,13 +6,11 @@ import { useState } from "react";
 
 import { Calendar } from "@/components/ui/calendar";
 
-// "2026-12-02" -> Date (meia-noite local). O calendário trabalha com Date.
 function toDate(value: string) {
   const [year, month, day] = value.split("-").map(Number);
   return new Date(year, month - 1, day);
 }
 
-// Date -> "2026-12-02", o formato que a API espera
 function toKey(date: Date) {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
@@ -21,9 +19,9 @@ function toKey(date: Date) {
 
 type DatePickerProps = {
   id?: string;
-  value: string; // "YYYY-MM-DD"
-  min: string; // "YYYY-MM-DD", dias antes ficam bloqueados
-  // Dias da semana em que o médico atende (0 = domingo). Os outros ficam bloqueados.
+  value: string;
+  min: string;
+
   workDays?: Set<number>;
   onChange: (value: string) => void;
 };

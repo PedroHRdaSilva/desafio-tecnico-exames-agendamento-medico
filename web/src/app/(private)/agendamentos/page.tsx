@@ -2,59 +2,31 @@
 
 import { Clock, Search } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { keepPreviousData } from "@tanstack/react-query";
+import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { useListExams } from "@/api/generated/exams/exams";
 import { useDebounce } from "@/hooks/use-debounce";
-import { ApiError } from "@/lib/api";
-import { getExams } from "@/lib/exams";
 import { cn } from "@/lib/utils/utils";
-import type { Exam } from "@/types/exam";
-
-type ExamsResult =
-  | { status: "success"; search: string; exams: Exam[] }
-  | { status: "error"; search: string; message: string };
 
 export default function ExamsPage() {
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 400);
-  const [examsResult, setExamsResult] = useState<ExamsResult | null>(null);
+  const term = debouncedSearch.trim();
 
-  useEffect(() => {
-    let ignore = false;
-
-    getExams(debouncedSearch)
-      .then((exams) => {
-        if (!ignore) {
-          setExamsResult({ status: "success", search: debouncedSearch, exams });
-        }
-      })
-      .catch((error) => {
-        if (!ignore) {
-          setExamsResult({
-            status: "error",
-            search: debouncedSearch,
-            message:
-              error instanceof ApiError
-                ? error.message
-                : "Não foi possível carregar os exames.",
-          });
-        }
-      });
-
-    return () => {
-      ignore = true;
-    };
-  }, [debouncedSearch]);
+  const examsQuery = useListExams(term ? { search: term } : undefined, {
+    query: { placeholderData: keepPreviousData },
+  });
 
   const loadingExams =
-    search !== debouncedSearch || examsResult?.search !== debouncedSearch;
-  const exams = examsResult?.status === "success" ? examsResult.exams : [];
+    search !== debouncedSearch ||
+    examsQuery.isPending ||
+    examsQuery.isPlaceholderData;
+  const exams = examsQuery.data ?? [];
 
   return (
-    // Altura máxima = tela - header (4rem) - padding do main (4rem).
-    // Assim a lista rola dentro do card, e não a página toda.
     <div className="flex max-h-[calc(100dvh-8rem)] flex-col gap-8">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Exames</h1>

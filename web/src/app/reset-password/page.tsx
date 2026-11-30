@@ -16,9 +16,7 @@ type ResetPasswordPageProps = {
   searchParams: Promise<{ token?: string }>;
 };
 
-async function ResetPasswordContent({
-  searchParams,
-}: ResetPasswordPageProps) {
+async function ResetPasswordContent({ searchParams }: ResetPasswordPageProps) {
   const { token } = await searchParams;
 
   if (!token) redirect("/forgot-password");
@@ -34,7 +32,9 @@ export default function ResetPasswordPage({
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">Redefinir senha</CardTitle>
-          <CardDescription>Escolha uma nova senha para sua conta</CardDescription>
+          <CardDescription>
+            Escolha uma nova senha para sua conta
+          </CardDescription>
         </CardHeader>
 
         <CardContent>

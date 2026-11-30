@@ -16,6 +16,7 @@ import {
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -23,6 +24,7 @@ import {
 import { UsersService } from './users.service.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
+import { UserResponseDto } from './dto/user-response.dto.js';
 import {
   JwtAuthGuard,
   type AuthenticatedRequest,
@@ -35,8 +37,8 @@ export class UsersController {
 
   // Cadastro: rota pública
   @Post()
-  @ApiOperation({ summary: 'Cria um usuário' })
-  @ApiCreatedResponse({ description: 'Usuário criado' })
+  @ApiOperation({ operationId: 'createUser', summary: 'Cria um usuário' })
+  @ApiCreatedResponse({ description: 'Usuário criado', type: UserResponseDto })
   @ApiBadRequestResponse({ description: 'Dados inválidos' })
   @ApiConflictResponse({ description: 'E-mail já cadastrado' })
   create(@Body() createUserDto: CreateUserDto) {
@@ -46,7 +48,11 @@ export class UsersController {
   @Get()
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Lista todos os usuários' })
+  @ApiOperation({
+    operationId: 'listUsers',
+    summary: 'Lista todos os usuários',
+  })
+  @ApiOkResponse({ type: [UserResponseDto] })
   @ApiUnauthorizedResponse({ description: 'Token ausente ou inválido' })
   findAll() {
     return this.usersService.findAll();
@@ -55,7 +61,8 @@ export class UsersController {
   @Get(':id')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Obtém um usuário pelo ID' })
+  @ApiOperation({ operationId: 'getUser', summary: 'Obtém um usuário pelo ID' })
+  @ApiOkResponse({ type: UserResponseDto })
   @ApiUnauthorizedResponse({ description: 'Token ausente ou inválido' })
   findOne(@Param('id') id: string) {
     return this.usersService.findOne(id);
@@ -64,7 +71,11 @@ export class UsersController {
   @Patch(':id')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Atualiza um usuário pelo ID' })
+  @ApiOperation({
+    operationId: 'updateUser',
+    summary: 'Atualiza um usuário pelo ID',
+  })
+  @ApiOkResponse({ type: UserResponseDto })
   @ApiUnauthorizedResponse({ description: 'Token ausente ou inválido' })
   @ApiForbiddenResponse({
     description: 'Só é possível alterar a própria conta',
@@ -84,7 +95,11 @@ export class UsersController {
   @Delete(':id')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Remove um usuário pelo ID' })
+  @ApiOperation({
+    operationId: 'deleteUser',
+    summary: 'Remove um usuário pelo ID',
+  })
+  @ApiOkResponse({ type: String })
   @ApiUnauthorizedResponse({ description: 'Token ausente ou inválido' })
   @ApiForbiddenResponse({
     description: 'Só é possível remover a própria conta',
