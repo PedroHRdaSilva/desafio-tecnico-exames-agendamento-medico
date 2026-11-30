@@ -21,7 +21,6 @@ export class DoctorsSeed implements OnApplicationBootstrap {
             $set: {
               name: doctor.name,
               crm: doctor.crm,
-              // Cada linha da agenda vira um turno por dia da semana
               shifts: doctor.schedule.flatMap(({ weekdays, start, end }) =>
                 weekdays.map((weekday) => ({ weekday, start, end })),
               ),

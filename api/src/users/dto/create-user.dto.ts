@@ -2,9 +2,6 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsEmail, IsNotEmpty, IsString, MinLength } from 'class-validator';
 
-// O DTO descreve e valida que chega no body do POST /users.
-// Os decorators do class-validator fazem o papel do Zod de validação.
-// Os @ApiProperty fazem os campos aparecerem no Swagger.
 export class CreateUserDto {
   @ApiProperty({ example: 'Pedro Silva' })
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
