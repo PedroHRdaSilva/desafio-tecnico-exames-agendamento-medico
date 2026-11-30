@@ -63,10 +63,6 @@ function useFormField() {
   const fieldState = getFieldState(fieldContext.name, formState);
   const { id } = itemContext;
 
-  // Antes da primeira tentativa de envio, o erro (label, borda e mensagem)
-  // só aparece se o usuário já passou pelo campo e ele não está vazio.
-  // Isso evita, por exemplo, o "Confirmar senha" acusar erro quando só a
-  // senha foi digitada (ela revalida a confirmação via `deps`).
   const hideError =
     !isSubmitted && (!fieldState.isTouched || isEmptyValue(value));
 
@@ -113,10 +109,6 @@ function FormLabel({
   );
 }
 
-/**
- * Equivalente ao FormControl do shadcn, sem depender do @radix-ui/react-slot:
- * injeta id e atributos de acessibilidade no único elemento filho.
- */
 function FormControl({ children }: { children: React.ReactElement }) {
   const { error, formItemId, formDescriptionId, formMessageId } =
     useFormField();
@@ -155,10 +147,6 @@ function isEmptyValue(value: unknown) {
   );
 }
 
-/**
- * Sempre renderizado com altura mínima de uma linha, para o layout
- * não "pular" quando a mensagem de erro aparece.
- */
 function FormMessage({
   className,
   children,
