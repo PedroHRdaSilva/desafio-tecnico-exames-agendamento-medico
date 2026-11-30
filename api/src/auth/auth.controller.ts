@@ -14,10 +14,12 @@ import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiOkResponse,
+  ApiTooManyRequestsResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service.js';
 import { LoginDto } from './dto/login.dto.js';
 import { ForgotPasswordDto } from './dto/forgot-password.dto.js';
@@ -32,12 +34,19 @@ import {
 
 const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
 
+// Rotas sensíveis: no máximo 5 tentativas por minuto por IP,
+// para dificultar descobrir senha por tentativa e erro (força bruta)
+const STRICT_LIMIT = { default: { ttl: 60_000, limit: 5 } };
+const TOO_MANY = { description: 'Muitas tentativas. Aguarde um minuto' };
+
 @ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post('login')
+  @Throttle(STRICT_LIMIT)
+  @ApiTooManyRequestsResponse(TOO_MANY)
   @ApiOperation({ operationId: 'login', summary: 'Realiza login do usuário' })
   @ApiOkResponse({ type: SuccessResponseDto })
   @ApiBadRequestResponse({ description: 'Dados inválidos' })
@@ -89,6 +98,8 @@ export class AuthController {
   }
 
   @Post('forgot-password')
+  @Throttle(STRICT_LIMIT)
+  @ApiTooManyRequestsResponse(TOO_MANY)
   @ApiOperation({
     operationId: 'forgotPassword',
     summary: 'Envia e-mail para redefinir a senha',
@@ -102,6 +113,8 @@ export class AuthController {
   }
 
   @Post('reset-password')
+  @Throttle(STRICT_LIMIT)
+  @ApiTooManyRequestsResponse(TOO_MANY)
   @ApiOperation({
     operationId: 'resetPassword',
     summary: 'Redefine a senha com o token recebido por e-mail',
