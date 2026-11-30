@@ -43,6 +43,7 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post('login')
+  @HttpCode(HttpStatus.OK)
   @Throttle(STRICT_LIMIT)
   @ApiTooManyRequestsResponse(TOO_MANY)
   @ApiOperation({ operationId: 'login', summary: 'Realiza login do usuário' })
@@ -96,6 +97,7 @@ export class AuthController {
   }
 
   @Post('forgot-password')
+  @HttpCode(HttpStatus.OK)
   @Throttle(STRICT_LIMIT)
   @ApiTooManyRequestsResponse(TOO_MANY)
   @ApiOperation({
@@ -111,6 +113,7 @@ export class AuthController {
   }
 
   @Post('reset-password')
+  @HttpCode(HttpStatus.OK)
   @Throttle(STRICT_LIMIT)
   @ApiTooManyRequestsResponse(TOO_MANY)
   @ApiOperation({
